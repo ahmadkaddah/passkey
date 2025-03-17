@@ -110,8 +110,16 @@ function generatePassword() {
     if (memorableCheckbox.checked) {
         password = generateMemorablePassword();
     } else {
-        let charset = '';
+        let firstChar = '';
 
+        let firstCharSet = '';
+        if (uppercaseCheckbox.checked) firstCharSet += uppercaseChars;
+        if (lowercaseCheckbox.checked) firstCharSet += lowercaseChars;
+        if (firstCharSet === '') firstCharSet = lowercaseChars;
+        const firstCharIndex = Math.floor(Math.random() * firstCharSet.length);
+        firstChar = firstCharSet[firstCharIndex];
+        password += firstChar;
+        let charset = '';
         if (uppercaseCheckbox.checked) charset += uppercaseChars;
         if (lowercaseCheckbox.checked) charset += lowercaseChars;
         if (numbersCheckbox.checked) charset += numberChars;
@@ -124,11 +132,14 @@ function generatePassword() {
         }
 
         const length = parseInt(passwordLength.value);
-
-        for (let i = 0; i < length; i++) {
+        for (let i = 1; i < length; i++) {
             const randomIndex = Math.floor(Math.random() * charset.length);
             password += charset[randomIndex];
         }
+    }
+    if (!/^[a-zA-Z]/.test(password)) {
+        const randomLetter = (Math.random() > 0.5 ? uppercaseChars : lowercaseChars)[Math.floor(Math.random() * 26)];
+        password = randomLetter + password.substring(1);
     }
 
     passwordOutput.value = password;
@@ -142,7 +153,6 @@ function generateMemorablePassword() {
     const number = Math.floor(Math.random() * 100);
     const symbol1 = symbolChars[Math.floor(Math.random() * symbolChars.length)];
     const symbol2 = symbolChars[Math.floor(Math.random() * symbolChars.length)];
-
     return `${adjective}${symbol1}${number}${noun}${symbol2}`;
 }
 
@@ -156,33 +166,38 @@ function generatePasswordFromPhrase() {
 
     let password = '';
     const words = phrase.split(' ');
+    for (let i = 0; i < words.length; i++) {
+        const word = words[i];
 
-    for (let word of words) {
         if (word.length > 0) {
-            let firstChar = word[0];
-
-            if (/[a-zA-Z]/.test(firstChar) && Math.random() > 0.5) {
-                switch (firstChar.toLowerCase()) {
-                    case 'a': firstChar = '@'; break;
-                    case 'e': firstChar = '3'; break;
-                    case 'i': firstChar = '!'; break;
-                    case 'o': firstChar = '0'; break;
-                    case 's': firstChar = '$'; break;
-                    case 't': firstChar = '+'; break;
+            if (i === 0) {
+                let foundLetter = false;
+                for (let j = 0; j < word.length; j++) {
+                    if (/[a-zA-Z]/.test(word[j])) {
+                        password += word[j];
+                        foundLetter = true;
+                        break;
+                    }
                 }
-            }
+                if (!foundLetter) {
+                    const randomLetter = lowercaseChars[Math.floor(Math.random() * lowercaseChars.length)];
+                    password += randomLetter;
+                }
+                if (word.length > 2 && foundLetter) {
+                    const midChar = word[Math.floor(word.length / 2)];
+                    password += midChar;
+                }
 
-            password += firstChar;
-
-            if (word.length > 2) {
-                const midChar = word[Math.floor(word.length / 2)];
-                password += midChar;
-            }
-
-            if (word.length > 1) {
-                password += word[word.length - 1];
+                if (word.length > 1 && foundLetter) {
+                    password += word[word.length - 1];
+                }
+            } else {
             }
         }
+    }
+    if (!/^[a-zA-Z]/.test(password)) {
+        const randomLetter = lowercaseChars[Math.floor(Math.random() * lowercaseChars.length)];
+        password = randomLetter + password.substring(1);
     }
 
     if (password.length < 8) {
@@ -279,80 +294,102 @@ function copyPassword() {
         copyNotification.style.opacity = '0';
         copyNotification.style.transform = 'translateY(0)';
     }, 2000);
-}
 
-function encryptData(data, key) {
-    return btoa(JSON.stringify(data) + key);
-}
-
-function decryptData(encryptedData, key) {
-    try {
-        const decoded = atob(encryptedData);
-        return JSON.parse(decoded.substring(0, decoded.length - key.length));
-    } catch (e) {
-        return [];
-    }
+    animateButton(copyBtn);
 }
 
 function savePasswordToHistory(password) {
     if (!password) return;
-
-    let history = JSON.parse(localStorage.getItem('passwordHistory') || '[]');
-
+    let history = [];
+    try {
+        history = JSON.parse(localStorage.getItem('passwordHistory') || '[]');
+        if (!Array.isArray(history)) {
+            history = [];
+        }
+    } catch (e) {
+        console.error("خطأ في قراءة كلمات المرور السابقة:", e);
+        history = [];
+    }
     if (!history.includes(password)) {
         history.unshift(password);
     }
-
     history = history.slice(0, 5);
-
-    const encryptionKey = "secure_key_" + navigator.userAgent;
-    localStorage.setItem('passwordHistory', encryptData(history, encryptionKey));
-
-    updatePasswordHistoryUI();
+    try {
+        localStorage.setItem('passwordHistory', JSON.stringify(history));
+        console.log("تم حفظ كلمات المرور بنجاح:", history);
+    } catch (e) {
+        console.error("خطأ في حفظ كلمات المرور:", e);
+    }
+    displayPasswordHistory(history);
 }
 
 function loadPasswordHistory() {
-    const encryptionKey = "secure_key_" + navigator.userAgent;
-    const encryptedData = localStorage.getItem('passwordHistory');
+    try {
+        const historyString = localStorage.getItem('passwordHistory');
+        console.log("بيانات كلمات المرور المخزنة:", historyString);
 
-    if (encryptedData) {
-        try {
-            const history = decryptData(encryptedData, encryptionKey);
-            updatePasswordHistoryUI(history);
-        } catch (e) {
-            const history = JSON.parse(localStorage.getItem('passwordHistory') || '[]');
-            updatePasswordHistoryUI(history);
+        let history = [];
+        if (historyString) {
+            history = JSON.parse(historyString);
+            if (!Array.isArray(history)) {
+                history = [];
+            }
         }
-    } else {
-        updatePasswordHistoryUI([]);
+
+        console.log("كلمات المرور المحملة:", history);
+        displayPasswordHistory(history);
+    } catch (e) {
+        console.error("خطأ في تحميل كلمات المرور السابقة:", e);
+        displayPasswordHistory([]);
     }
 }
 
-function updatePasswordHistoryUI() {
-    const history = JSON.parse(localStorage.getItem('passwordHistory') || '[]');
-
+function displayPasswordHistory(history) {
+    if (!passwordHistory) {
+        console.error("عنصر passwordHistory غير موجود!");
+        return;
+    }
     passwordHistory.innerHTML = '';
-
+    if (!history || history.length === 0) {
+        const emptyMessage = document.createElement('p');
+        emptyMessage.textContent = 'لا توجد كلمات مرور سابقة';
+        emptyMessage.style.textAlign = 'center';
+        emptyMessage.style.color = '#6c757d';
+        emptyMessage.style.padding = '1rem';
+        passwordHistory.appendChild(emptyMessage);
+        return;
+    }
     history.forEach(password => {
         const li = document.createElement('li');
+        li.className = 'history-item';
+
+        const passwordContainer = document.createElement('div');
+        passwordContainer.className = 'password-container';
 
         const passwordText = document.createElement('span');
         passwordText.textContent = password;
-        li.appendChild(passwordText);
+        passwordText.className = 'password-text';
+        passwordContainer.appendChild(passwordText);
 
+        li.appendChild(passwordContainer);
         const buttonsContainer = document.createElement('div');
+        buttonsContainer.className = 'history-buttons';
 
         const useBtn = document.createElement('button');
-        useBtn.innerHTML = '<i class="fas fa-check"></i>';
+        useBtn.innerHTML = '<i class="fas fa-check"></i> استخدام';
         useBtn.title = 'استخدام كلمة المرور';
+        useBtn.className = 'history-btn use-btn';
         useBtn.addEventListener('click', () => {
             passwordOutput.value = password;
             evaluatePasswordStrength(password, strengthMeter, strengthText, strengthSuggestion);
+            animateButton(useBtn);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         });
 
         const copyHistoryBtn = document.createElement('button');
-        copyHistoryBtn.innerHTML = '<i class="fas fa-copy"></i>';
+        copyHistoryBtn.innerHTML = '<i class="fas fa-copy"></i> نسخ';
         copyHistoryBtn.title = 'نسخ كلمة المرور';
+        copyHistoryBtn.className = 'history-btn copy-btn';
         copyHistoryBtn.addEventListener('click', () => {
             const tempInput = document.createElement('textarea');
             tempInput.value = password;
@@ -367,6 +404,8 @@ function updatePasswordHistoryUI() {
                 copyNotification.style.opacity = '0';
                 copyNotification.style.transform = 'translateY(0)';
             }, 2000);
+
+            animateButton(copyHistoryBtn);
         });
 
         buttonsContainer.appendChild(useBtn);
