@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مولد كلمات المرور الآمنة</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>مولد كلمات المرور الآمنة</h1>
+            <p class="subtitle">أنشئ كلمات مرور قوية وآمنة بسهولة</p>
+        </div>
+
+        <div class="card">
+            <h2>توليد كلمة مرور جديدة</h2>
+            <div class="password-display">
+                <input type="text" id="password-output" readonly>
+                <div class="password-actions">
+                    <button id="copy-btn" title="نسخ كلمة المرور">
+                        <i class="fas fa-copy"></i>
+                    </button>
+                    <button id="generate-btn">توليد كلمة مرور</button>
+                </div>
+            </div>
+
+            <div class="strength-meter">
+                <p>قوة كلمة المرور: <span id="strength-text">-</span></p>
+                <div class="meter-container">
+                    <div id="strength-meter" class="meter"></div>
+                </div>
+                <p id="strength-suggestion"></p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>خيارات كلمة المرور</h2>
+            <div class="options-container">
+                <div class="option">
+                    <label for="password-length">طول كلمة المرور:</label>
+                    <div class="range-container">
+                        <input type="range" id="password-length" min="8" max="50" value="16">
+                        <span id="length-value">16</span>
+                    </div>
+                </div>
+
+                <div class="option">
+                    <label>
+                        <input type="checkbox" id="uppercase" checked>
+                        تضمين أحرف كبيرة (A-Z)
+                    </label>
+                </div>
+
+                <div class="option">
+                    <label>
+                        <input type="checkbox" id="lowercase" checked>
+                        تضمين أحرف صغيرة (a-z)
+                    </label>
+                </div>
+
+                <div class="option">
+                    <label>
+                        <input type="checkbox" id="numbers" checked>
+                        تضمين أرقام (0-9)
+                    </label>
+                </div>
+
+                <div class="option">
+                    <label>
+                        <input type="checkbox" id="symbols" checked>
+                        تضمين رموز خاصة (!@#$%^&*)
+                    </label>
+                </div>
+
+                <div class="option">
+                    <label>
+                        <input type="checkbox" id="exclude-similar">
+                        تجنب الأحرف المتشابهة (O, 0, l, I)
+                    </label>
+                </div>
+
+                <div class="option">
+                    <label>
+                        <input type="checkbox" id="memorable">
+                        توليد كلمة مرور سهلة التذكر
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>اختبار قوة كلمة المرور الخاصة بك</h2>
+            <div class="password-test">
+                <input type="text" id="custom-password" placeholder="أدخل كلمة المرور الخاصة بك هنا">
+                <button id="test-password-btn">اختبار</button>
+            </div>
+            <div class="strength-meter">
+                <p>قوة كلمة المرور: <span id="custom-strength-text">-</span></p>
+                <div class="meter-container">
+                    <div id="custom-strength-meter" class="meter"></div>
+                </div>
+                <p id="custom-strength-suggestion"></p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>توليد كلمة مرور من جملة سرية</h2>
+            <div class="phrase-input">
+                <input type="text" id="secret-phrase" placeholder="أدخل جملة سرية مثل: أنا أحب القهوة 2025">
+                <button id="generate-from-phrase">توليد</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>كلمات المرور السابقة</h2>
+            <ul id="password-history"></ul>
+        </div>
+    </div>
+
+    <div id="copy-notification">تم النسخ ✅</div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
