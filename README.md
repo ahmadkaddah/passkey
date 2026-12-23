@@ -6,7 +6,7 @@
 
 [![Live Demo](https://img.shields.io/badge/▶_Live_Demo-Open-2ea44f?style=for-the-badge)](https://ahmadkaddah.github.io/passkey/)
 
-<img src="https://s0.wp.com/mshots/v1/https%3A%2F%2Fahmadkaddah.github.io%2Fpasskey%2F?w=1200" alt="passkey screenshot" width="800">
+<img src="assets/banner.svg" alt="passkey banner" width="800">
 
 </div>
 
