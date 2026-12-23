@@ -1,0 +1,17 @@
+{
+  "name": "passkey — مولد كلمات المرور الآمنة",
+  "short_name": "passkey",
+  "description": "مولد كلمات مرور آمنة بتشفير محلي 100% مع حساب الإنتروبيا وفحص التسريب ورمز QR",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

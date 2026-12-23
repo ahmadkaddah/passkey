@@ -2,9 +2,11 @@
 
 # 🔑 passkey — مولد كلمات المرور الآمنة
 
-![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat&logo=css3&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
-
-[![Live Demo](https://img.shields.io/badge/▶_Live_Demo-Open-2ea44f?style=for-the-badge)](https://ahmadkaddah.github.io/passkey/)
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat&logo=css3&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
+![PWA](https://img.shields.io/badge/PWA-Offline_Ready-10b981?style=flat)
+![Crypto](https://img.shields.io/badge/Web_Crypto_API-Secure-6366f1?style=flat)
 
 <img src="assets/banner.svg" alt="passkey banner" width="800">
 
@@ -12,32 +14,29 @@
 
 ---
 
-A secure password generator and strength checker.
+A 100% client-side, cryptographically secure password generator, passphrase builder, stateless PBKDF2 vault, entropy & crack-time analyzer, HIBP breach checker, and offline QR code generator — with full Arabic (RTL) & English (LTR) support.
 
-مولد كلمات مرور آمنة مع أداة لفحص قوة كلمة المرور.
+مولد كلمات مرور آمنة يعمل محلياً بالكامل داخل متصفحك باستخدام `Web Crypto API`، مع حساب الإنتروبيا ووقت الكسر، وفحص التسريب بخصوصية تامة، وتوليد رموز QR، ودعم كامل للعمل بدون إنترنت (PWA).
 
-## Features | المميزات
+## ✨ Features | المميزات
 
-- Generate strong, secure passwords
-- Customize password options
-- Test the strength of an existing password
-- Generate a password from a secret passphrase
-- View previously generated passwords
-
-- إنشاء كلمات مرور قوية وآمنة
-- تخصيص خيارات كلمة المرور
-- اختبار قوة كلمة مرور موجودة
-- إنشاء كلمة مرور من جملة سرية
-- عرض كلمات المرور السابقة
-
-## Built with | التقنيات المستخدمة
-
-![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat&logo=css3&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
+- **Cryptographically Secure (`crypto.getRandomValues`)**: Unbiased random generation with Fisher-Yates shuffling and guaranteed character-type inclusion.
+- **Real Entropy & Crack Time**: Calculates bits of entropy and estimated offline crack time with live actionable feedback.
+- **Syntax-Highlighted Display**: Color-codes letters, digits, and symbols so `0`/`O` and `1`/`l` are effortless to distinguish.
+- **Quick Presets**: One-click modes for Standard (16), PIN (6 digits), Wi-Fi (20), Max Security (32), and Passphrase.
+- **Diceware Passphrases**: Supports English, transliterated Arabic, and mixed wordlists with custom separators.
+- **Secret Phrase Modes**:
+  - **Smart Transform**: Converts Arabic or English phrases into strong passwords with optional Leetspeak.
+  - **Deterministic Stateless Vault (`PBKDF2-SHA256`)**: Reproduces the exact same strong password from your secret phrase + site name without storing anything.
+- **Have I Been Pwned (k-Anonymity)**: Checks breaches by hashing locally with SHA-1 and sending only the first 5 characters.
+- **Offline QR Code Generator**: Zero-dependency SVG QR codes for passwords and Wi-Fi credentials (`WIFI:T:WPA;...`).
+- **Bulk Generator & Privacy-First History**: Generate 5 passwords at once; masked session history with reveal, delete, and clear controls.
+- **Dark/Light Theme, Bilingual (AR/EN), & PWA**: Works completely offline.
 
 ---
 
 <div align="center">
 
-Made by [Ahmad Kaddah](https://github.com/ahmadkaddah) ✨
+Made with care ✨
 
 </div>

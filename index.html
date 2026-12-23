@@ -1,129 +1,425 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>passkey</title>
+    <meta name="description" content="passkey — مولد كلمات مرور آمنة بتشفير محلي 100% مع حساب الإنتروبيا وفحص التسريب ورمز QR">
+    <meta name="theme-color" content="#0b1120">
+    <title>passkey — مولد كلمات المرور الآمنة</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="./style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
 </head>
 
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>مولد كلمات المرور الآمنة</h1>
-            <p class="subtitle">أنشئ كلمات مرور قوية وآمنة بسهولة</p>
-        </div>
+    <div class="bg-glow" aria-hidden="true"></div>
 
-        <div class="card">
-            <h2>توليد كلمة مرور جديدة</h2>
-            <div class="password-display">
-                <input type="text" id="password-output" readonly>
-                <div class="password-actions">
-                    <button id="copy-btn" title="نسخ كلمة المرور">
-                        <i class="fas fa-copy"></i>
-                    </button>
-                    <button id="generate-btn">توليد كلمة مرور</button>
+    <div class="container">
+        <!-- Top Utility Bar -->
+        <nav class="topbar" aria-label="Controls">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <i class="fas fa-key"></i>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-name">passkey</span>
+                    <span class="brand-badge" data-i18n="privacyBadge">تشفير محلي 100%</span>
                 </div>
             </div>
+            <div class="topbar-actions">
+                <button id="lang-toggle" class="icon-pill" type="button" title="Switch Language">
+                    <i class="fas fa-globe"></i>
+                    <span id="lang-label">EN</span>
+                </button>
+                <button id="theme-toggle" class="icon-pill" type="button" title="تبديل المظهر">
+                    <i id="theme-icon" class="fas fa-sun"></i>
+                </button>
+            </div>
+        </nav>
 
-            <div class="strength-meter">
-                <p>قوة كلمة المرور: <span id="strength-text">-</span></p>
+        <!-- Header -->
+        <header class="header">
+            <h1 data-i18n="headerTitle">مولد كلمات المرور الآمنة</h1>
+            <p class="subtitle" data-i18n="headerSubtitle">تشفير محلي 100% داخل متصفحك — آمن، سريع، ويعمل بدون إنترنت</p>
+        </header>
+
+        <!-- Hero Password Output Card -->
+        <section class="card hero-card">
+            <div class="password-stage">
+                <div class="password-box" id="password-box" dir="ltr">
+                    <div id="password-colored" class="password-colored" aria-live="polite"></div>
+                    <input type="hidden" id="password-output" value="">
+                </div>
+                <button id="toggle-output-visibility" class="ghost-icon-btn" type="button" title="إخفاء/إظهار">
+                    <i class="fas fa-eye"></i>
+                </button>
+            </div>
+
+            <!-- Action Row -->
+            <div class="hero-actions">
+                <button id="copy-btn" class="btn btn-primary" type="button">
+                    <i class="fas fa-copy"></i>
+                    <span data-i18n="copy">نسخ</span>
+                </button>
+                <button id="generate-btn" class="btn btn-accent" type="button">
+                    <i class="fas fa-arrows-rotate"></i>
+                    <span data-i18n="regenerate">توليد</span>
+                </button>
+                <button id="qr-btn" class="btn btn-secondary" type="button">
+                    <i class="fas fa-qrcode"></i>
+                    <span data-i18n="qrCode">رمز QR</span>
+                </button>
+                <button id="bulk-btn" class="btn btn-secondary" type="button">
+                    <i class="fas fa-layer-group"></i>
+                    <span data-i18n="bulkGenerate">توليد 5 كلمات</span>
+                </button>
+            </div>
+
+            <!-- Strength, Entropy & Crack Time -->
+            <div class="strength-panel">
+                <div class="strength-metrics">
+                    <div class="metric">
+                        <span class="metric-label" data-i18n="strengthLabel">القوة:</span>
+                        <strong id="strength-text" class="metric-value">-</strong>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label" data-i18n="entropyLabel">الإنتروبيا:</span>
+                        <strong id="entropy-value" class="metric-value">0</strong>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label" data-i18n="crackTimeLabel">وقت الكسر التقديري:</span>
+                        <strong id="crack-time-value" class="metric-value">-</strong>
+                    </div>
+                </div>
                 <div class="meter-container">
                     <div id="strength-meter" class="meter"></div>
                 </div>
-                <p id="strength-suggestion"></p>
+                <p id="strength-suggestion" class="suggestion-text"></p>
             </div>
+
+            <!-- Quick Presets -->
+            <div class="presets-bar">
+                <span class="presets-label" data-i18n="presetsLabel">إعدادات سريعة:</span>
+                <div class="presets-list">
+                    <button type="button" class="preset-chip" data-preset="standard" data-i18n="presetStandard">قياسي (16)</button>
+                    <button type="button" class="preset-chip" data-preset="pin" data-i18n="presetPin">PIN (6 أرقام)</button>
+                    <button type="button" class="preset-chip" data-preset="wifi" data-i18n="presetWifi">Wi-Fi (20)</button>
+                    <button type="button" class="preset-chip" data-preset="max" data-i18n="presetMax">أقصى أمان (32)</button>
+                    <button type="button" class="preset-chip" data-preset="passphrase" data-i18n="presetPassphrase">عبارة مرور</button>
+                </div>
+            </div>
+
+            <div class="shortcut-hint">
+                <i class="fas fa-keyboard"></i>
+                <span data-i18n="shortcutHint">اختصار سريع: اضغط Space للتوليد</span>
+            </div>
+        </section>
+
+        <!-- Mode Navigation Tabs -->
+        <div class="tabs-nav" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="random" role="tab" aria-selected="true">
+                <i class="fas fa-sliders"></i>
+                <span data-i18n="tabGenerator">مولد عشوائي</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="passphrase" role="tab" aria-selected="false">
+                <i class="fas fa-book-open"></i>
+                <span data-i18n="tabPassphrase">عبارة سهلة التذكر</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="phrase" role="tab" aria-selected="false">
+                <i class="fas fa-wand-magic-sparkles"></i>
+                <span data-i18n="tabPhrase">من جملة سرية</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="checker" role="tab" aria-selected="false">
+                <i class="fas fa-shield-halved"></i>
+                <span data-i18n="tabChecker">فحص القوة والتسريب</span>
+            </button>
         </div>
 
-        <div class="card">
-            <h2>خيارات كلمة المرور</h2>
-            <div class="options-container">
-                <div class="option">
-                    <label for="password-length">طول كلمة المرور:</label>
-                    <div class="range-container">
-                        <input type="range" id="password-length" min="8" max="50" value="16">
-                        <span id="length-value">16</span>
+        <!-- TAB 1: Random Generator Options -->
+        <section id="panel-random" class="card tab-panel active">
+            <h2 data-i18n="optionsTitle">خيارات التوليد</h2>
+
+            <div class="slider-group">
+                <div class="slider-header">
+                    <label for="password-length" data-i18n="lengthLabel">طول كلمة المرور</label>
+                    <span id="length-value" class="length-pill">16</span>
+                </div>
+                <input type="range" id="password-length" min="4" max="64" value="16">
+                <div class="slider-marks" dir="ltr">
+                    <span>4</span>
+                    <span>16</span>
+                    <span>32</span>
+                    <span>64</span>
+                </div>
+            </div>
+
+            <div class="options-grid">
+                <label class="toggle-card">
+                    <input type="checkbox" id="uppercase" checked>
+                    <span class="custom-check"></span>
+                    <span data-i18n="optUppercase">أحرف كبيرة (A-Z)</span>
+                </label>
+
+                <label class="toggle-card">
+                    <input type="checkbox" id="lowercase" checked>
+                    <span class="custom-check"></span>
+                    <span data-i18n="optLowercase">أحرف صغيرة (a-z)</span>
+                </label>
+
+                <label class="toggle-card">
+                    <input type="checkbox" id="numbers" checked>
+                    <span class="custom-check"></span>
+                    <span data-i18n="optNumbers">أرقام (0-9)</span>
+                </label>
+
+                <label class="toggle-card">
+                    <input type="checkbox" id="symbols" checked>
+                    <span class="custom-check"></span>
+                    <span data-i18n="optSymbols">رموز خاصة (!@#$%^&*)</span>
+                </label>
+
+                <label class="toggle-card">
+                    <input type="checkbox" id="exclude-similar">
+                    <span class="custom-check"></span>
+                    <span data-i18n="optExcludeSimilar">تجنب المتشابهة (O, 0, l, I, 1)</span>
+                </label>
+
+                <label class="toggle-card">
+                    <input type="checkbox" id="ensure-all" checked>
+                    <span class="custom-check"></span>
+                    <span data-i18n="optEnsureAll">ضمان وجود حرف من كل نوع محدد</span>
+                </label>
+            </div>
+        </section>
+
+        <!-- TAB 2: Memorable Passphrase (Diceware) -->
+        <section id="panel-passphrase" class="card tab-panel">
+            <h2 data-i18n="passphraseTitle">عبارة مرور سهلة التذكر (Diceware)</h2>
+
+            <div class="slider-group">
+                <div class="slider-header">
+                    <label for="word-count" data-i18n="wordCountLabel">عدد الكلمات</label>
+                    <span id="word-count-value" class="length-pill">4</span>
+                </div>
+                <input type="range" id="word-count" min="3" max="8" value="4">
+            </div>
+
+            <div class="select-row">
+                <div class="field-group">
+                    <label for="word-separator" data-i18n="separatorLabel">الفاصل بين الكلمات</label>
+                    <select id="word-separator">
+                        <option value="-" data-i18n="sepDash">شرطة (-)</option>
+                        <option value="_" data-i18n="sepUnderscore">شرطة سفلية (_)</option>
+                        <option value="." data-i18n="sepDot">نقطة (.)</option>
+                        <option value=" " data-i18n="sepSpace">مسافة ( )</option>
+                        <option value="number" data-i18n="sepNumber">رقم عشوائي</option>
+                    </select>
+                </div>
+
+                <div class="field-group">
+                    <label for="word-dict" data-i18n="dictLabel">القاموس</label>
+                    <select id="word-dict">
+                        <option value="english" data-i18n="dictEnglish">كلمات إنجليزية</option>
+                        <option value="arabic" data-i18n="dictArabic">كلمات عربية (بحروف لاتينية)</option>
+                        <option value="mixed" data-i18n="dictMixed">مزيج (عربي + إنجليزي)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="options-grid">
+                <label class="toggle-card">
+                    <input type="checkbox" id="pp-capitalize" checked>
+                    <span class="custom-check"></span>
+                    <span data-i18n="optCapitalize">تكبير أول حرف من كل كلمة</span>
+                </label>
+                <label class="toggle-card">
+                    <input type="checkbox" id="pp-number" checked>
+                    <span class="custom-check"></span>
+                    <span data-i18n="optAddNumber">إضافة رقم عشوائي</span>
+                </label>
+                <label class="toggle-card">
+                    <input type="checkbox" id="pp-symbol">
+                    <span class="custom-check"></span>
+                    <span data-i18n="optAddSymbol">إضافة رمز خاص</span>
+                </label>
+            </div>
+        </section>
+
+        <!-- TAB 3: Secret Phrase (Smart & Deterministic Stateless) -->
+        <section id="panel-phrase" class="card tab-panel">
+            <h2 data-i18n="phraseTitle">توليد من جملة سرية</h2>
+
+            <div class="segmented-control">
+                <button type="button" class="seg-btn active" data-phrase-mode="smart" data-i18n="phraseModeSmart">
+                    تحويل ذكي (يدعم العربية)
+                </button>
+                <button type="button" class="seg-btn" data-phrase-mode="deterministic" data-i18n="phraseModeDeterministic">
+                    وضع حتمي بدون حفظ (Stateless)
+                </button>
+            </div>
+
+            <p id="phrase-mode-desc" class="helper-desc" data-i18n="phraseSmartDesc">
+                يحول جملتك العربية أو الإنجليزية إلى كلمة مرور قوية باستخدام خريطة الأحرف والرموز.
+            </p>
+
+            <div class="field-group">
+                <label for="secret-phrase" data-i18n="phraseInputLabel">الجملة السرية</label>
+                <input type="text" id="secret-phrase" data-i18n-placeholder="phrasePlaceholder" placeholder="مثال: أنا أحب القهوة 2026 أو My Coffee 2026">
+            </div>
+
+            <div id="site-field-group" class="field-group hidden">
+                <label for="phrase-site" data-i18n="phraseSiteLabel">اسم الموقع أو التطبيق (للوضع الحتمي)</label>
+                <input type="text" id="phrase-site" data-i18n-placeholder="phraseSitePlaceholder" placeholder="مثال: github.com أو gmail">
+            </div>
+
+            <div id="leetspeak-option" class="options-grid single-col">
+                <label class="toggle-card">
+                    <input type="checkbox" id="use-leetspeak" checked>
+                    <span class="custom-check"></span>
+                    <span data-i18n="optLeetspeak">تطبيق Leetspeak (a→@, e→3, o→0)</span>
+                </label>
+            </div>
+
+            <button id="generate-from-phrase" class="btn btn-accent full-width" type="button">
+                <i class="fas fa-wand-magic-sparkles"></i>
+                <span data-i18n="phraseGenerateBtn">توليد من الجملة</span>
+            </button>
+        </section>
+
+        <!-- TAB 4: Live Strength & HIBP Breach Checker -->
+        <section id="panel-checker" class="card tab-panel">
+            <h2 data-i18n="checkerTitle">فحص قوة كلمة المرور والتسريب</h2>
+
+            <div class="input-with-eye">
+                <input type="password" id="custom-password" dir="ltr" autocomplete="off" data-i18n-placeholder="checkerPlaceholder" placeholder="أدخل كلمة المرور هنا للفحص الفوري...">
+                <button type="button" id="toggle-custom-eye" class="ghost-icon-btn" title="إظهار/إخفاء">
+                    <i class="fas fa-eye"></i>
+                </button>
+            </div>
+
+            <div class="criteria-badges">
+                <span id="badge-len" class="crit-badge" data-i18n="badgeLen">12+ خانة</span>
+                <span id="badge-upper" class="crit-badge" data-i18n="badgeUpper">A-Z</span>
+                <span id="badge-lower" class="crit-badge" data-i18n="badgeLower">a-z</span>
+                <span id="badge-num" class="crit-badge" data-i18n="badgeNum">0-9</span>
+                <span id="badge-sym" class="crit-badge" data-i18n="badgeSym">رموز</span>
+            </div>
+
+            <div class="strength-panel">
+                <div class="strength-metrics">
+                    <div class="metric">
+                        <span class="metric-label" data-i18n="strengthLabel">القوة:</span>
+                        <strong id="custom-strength-text" class="metric-value">-</strong>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label" data-i18n="entropyLabel">الإنتروبيا:</span>
+                        <strong id="custom-entropy-value" class="metric-value">0</strong>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label" data-i18n="crackTimeLabel">وقت الكسر التقديري:</span>
+                        <strong id="custom-crack-time" class="metric-value">-</strong>
                     </div>
                 </div>
-
-                <div class="option">
-                    <label>
-                        <input type="checkbox" id="uppercase" checked>
-                        تضمين أحرف كبيرة (A-Z)
-                    </label>
-                </div>
-
-                <div class="option">
-                    <label>
-                        <input type="checkbox" id="lowercase" checked>
-                        تضمين أحرف صغيرة (a-z)
-                    </label>
-                </div>
-
-                <div class="option">
-                    <label>
-                        <input type="checkbox" id="numbers" checked>
-                        تضمين أرقام (0-9)
-                    </label>
-                </div>
-
-                <div class="option">
-                    <label>
-                        <input type="checkbox" id="symbols" checked>
-                        تضمين رموز خاصة (!@#$%^&*)
-                    </label>
-                </div>
-
-                <div class="option">
-                    <label>
-                        <input type="checkbox" id="exclude-similar">
-                        تجنب الأحرف المتشابهة (O, 0, l, I)
-                    </label>
-                </div>
-
-                <div class="option">
-                    <label>
-                        <input type="checkbox" id="memorable">
-                        توليد كلمة مرور سهلة التذكر
-                    </label>
-                </div>
-            </div>
-        </div>
-
-        <div class="card">
-            <h2>اختبار قوة كلمة المرور الخاصة بك</h2>
-            <div class="password-test">
-                <input type="text" id="custom-password" placeholder="أدخل كلمة المرور الخاصة بك هنا">
-                <button id="test-password-btn">اختبار</button>
-            </div>
-            <div class="strength-meter">
-                <p>قوة كلمة المرور: <span id="custom-strength-text">-</span></p>
                 <div class="meter-container">
                     <div id="custom-strength-meter" class="meter"></div>
                 </div>
-                <p id="custom-strength-suggestion"></p>
+                <p id="custom-strength-suggestion" class="suggestion-text"></p>
             </div>
-        </div>
 
-        <div class="card">
-            <h2>توليد كلمة مرور من جملة سرية</h2>
-            <div class="phrase-input">
-                <input type="text" id="secret-phrase" placeholder="أدخل جملة سرية مثل: أنا أحب القهوة 2025">
-                <button id="generate-from-phrase">توليد</button>
+            <!-- Have I Been Pwned k-Anonymity Check -->
+            <div class="hibp-box">
+                <button id="hibp-check-btn" class="btn btn-secondary full-width" type="button">
+                    <i class="fas fa-shield-virus"></i>
+                    <span data-i18n="hibpBtn">فحص التسريب (HIBP)</span>
+                </button>
+                <div id="hibp-result" class="hibp-result hidden"></div>
+                <p class="hibp-note">
+                    <i class="fas fa-lock"></i>
+                    <span data-i18n="hibpNote">يتم تشفير كلمة المرور محلياً بـ SHA-1 وإرسال أول 5 أحرف فقط من البصمة (k-Anonymity). كلمة مرورك لا تغادر جهازك.</span>
+                </p>
             </div>
-        </div>
+        </section>
 
-        <div class="card">
-            <h2>كلمات المرور السابقة</h2>
-            <ul id="password-history"></ul>
+        <!-- Privacy-First History Card -->
+        <section class="card history-card">
+            <div class="card-header-row">
+                <h2 data-i18n="historyTitle">السجل الأخير</h2>
+                <div class="history-controls">
+                    <label class="mini-switch" title="حفظ السجل">
+                        <input type="checkbox" id="save-history-toggle" checked>
+                        <span class="mini-slider"></span>
+                        <span class="mini-label" data-i18n="historySaveToggle">حفظ السجل في هذه الجلسة</span>
+                    </label>
+                    <button id="clear-history-btn" class="btn btn-danger-ghost" type="button">
+                        <i class="fas fa-trash-can"></i>
+                        <span data-i18n="historyClear">مسح السجل</span>
+                    </button>
+                </div>
+            </div>
+            <ul id="password-history" class="history-list"></ul>
+        </section>
+    </div>
+
+    <!-- QR Code Modal -->
+    <div id="qr-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="qr-modal-title" data-i18n="qrTitle">رمز QR لكلمة المرور</h3>
+                <button type="button" class="ghost-icon-btn modal-close" data-close-modal="qr-modal">
+                    <i class="fas fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="segmented-control">
+                <button type="button" class="seg-btn active" data-qr-mode="password" data-i18n="qrTabPassword">كلمة المرور فقط</button>
+                <button type="button" class="seg-btn" data-qr-mode="wifi" data-i18n="qrTabWifi">شبكة Wi-Fi</button>
+            </div>
+
+            <div id="qr-wifi-fields" class="field-group hidden">
+                <label for="wifi-ssid" data-i18n="qrWifiSsid">اسم شبكة الواي فاي (SSID)</label>
+                <input type="text" id="wifi-ssid" data-i18n-placeholder="qrWifiSsidPlaceholder" placeholder="أدخل اسم الشبكة...">
+            </div>
+
+            <div id="qr-container" class="qr-container"></div>
+            <p id="qr-hint" class="helper-desc centered" data-i18n="qrPassHint">امسح الرمز لنقل كلمة المرور إلى هاتفك بسهولة</p>
+
+            <button id="qr-download-btn" class="btn btn-primary full-width" type="button">
+                <i class="fas fa-download"></i>
+                <span data-i18n="qrDownload">تحميل SVG</span>
+            </button>
         </div>
     </div>
 
-    <div id="copy-notification">تم النسخ ✅</div>
+    <!-- Bulk Generator Modal -->
+    <div id="bulk-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bulk-modal-title">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="bulk-modal-title" data-i18n="bulkTitle">كلمات مرور مقترحة</h3>
+                <button type="button" class="ghost-icon-btn modal-close" data-close-modal="bulk-modal">
+                    <i class="fas fa-xmark"></i>
+                </button>
+            </div>
+            <ul id="bulk-list" class="bulk-list"></ul>
+            <button id="bulk-refresh-btn" class="btn btn-accent full-width" type="button">
+                <i class="fas fa-arrows-rotate"></i>
+                <span data-i18n="bulkRefresh">توليد قائمة جديدة</span>
+            </button>
+        </div>
+    </div>
 
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Scripts (Classic order for 100% file:// and GitHub Pages compatibility) -->
+    <script src="./js/i18n.js"></script>
+    <script src="./js/wordlist.js"></script>
+    <script src="./js/crypto.js"></script>
+    <script src="./js/qrcode.js"></script>
     <script src="./script.js"></script>
 </body>
 

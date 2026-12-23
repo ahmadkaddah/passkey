@@ -1,431 +1,854 @@
-const passwordOutput = document.getElementById('password-output');
-const copyBtn = document.getElementById('copy-btn');
-const generateBtn = document.getElementById('generate-btn');
-const passwordLength = document.getElementById('password-length');
-const lengthValue = document.getElementById('length-value');
-const uppercaseCheckbox = document.getElementById('uppercase');
-const lowercaseCheckbox = document.getElementById('lowercase');
-const numbersCheckbox = document.getElementById('numbers');
-const symbolsCheckbox = document.getElementById('symbols');
-const excludeSimilarCheckbox = document.getElementById('exclude-similar');
-const memorableCheckbox = document.getElementById('memorable');
-const secretPhraseInput = document.getElementById('secret-phrase');
-const generateFromPhraseBtn = document.getElementById('generate-from-phrase');
-const passwordHistory = document.getElementById('password-history');
-const strengthMeter = document.getElementById('strength-meter');
-const strengthText = document.getElementById('strength-text');
-const strengthSuggestion = document.getElementById('strength-suggestion');
-const copyNotification = document.getElementById('copy-notification');
-const customPassword = document.getElementById('custom-password');
-const testPasswordBtn = document.getElementById('test-password-btn');
-const customStrengthMeter = document.getElementById('custom-strength-meter');
-const customStrengthText = document.getElementById('custom-strength-text');
-const customStrengthSuggestion = document.getElementById('custom-strength-suggestion');
+/* =========================================================
+   passkey v2 — Main Application Controller
+   ========================================================= */
 
-const uppercaseChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const lowercaseChars = 'abcdefghijklmnopqrstuvwxyz';
-const numberChars = '0123456789';
-const symbolChars = '!@#$%^&*()_+-=[]{}|;:,.<>?';
-const similarChars = 'oO0iIl1';
+(function () {
+    'use strict';
 
-const memorableWords = {
-    nouns: ['Tiger', 'Lion', 'Eagle', 'River', 'Mountain', 'Ocean', 'Forest', 'Desert', 'Moon', 'Star', 'Sun', 'Cloud', 'Rain', 'Snow', 'Wind', 'Fire', 'Earth', 'Water', 'Book', 'Pen'],
-    verbs: ['Run', 'Jump', 'Swim', 'Fly', 'Climb', 'Dance', 'Sing', 'Read', 'Write', 'Play', 'Work', 'Sleep', 'Eat', 'Drink', 'Think', 'Dream', 'Create', 'Build', 'Destroy', 'Love'],
-    adjectives: ['Happy', 'Sad', 'Angry', 'Calm', 'Brave', 'Shy', 'Clever', 'Silly', 'Strong', 'Weak', 'Fast', 'Slow', 'Hot', 'Cold', 'Big', 'Small', 'Tall', 'Short', 'Rich', 'Poor']
-};
+    const CryptoEngine = window.PasskeyCrypto;
+    const I18N = window.PasskeyI18n;
+    const QR = window.PasskeyQR;
 
-document.addEventListener('DOMContentLoaded', () => {
-    lengthValue.textContent = passwordLength.value;
+    // Application State
+    const state = {
+        lang: localStorage.getItem('passkey_lang') || 'ar',
+        theme: localStorage.getItem('passkey_theme') || 'dark',
+        activeTab: 'random',
+        phraseMode: 'smart',
+        qrMode: 'password',
+        outputMasked: false,
+        saveHistory: true,
+        history: [],
+        revealedHistoryIdx: new Set(),
+        currentPassword: '',
+        currentQrSvg: ''
+    };
 
-    loadPasswordHistory();
+    // DOM Elements
+    const el = {
+        html: document.documentElement,
+        langToggle: document.getElementById('lang-toggle'),
+        langLabel: document.getElementById('lang-label'),
+        themeToggle: document.getElementById('theme-toggle'),
+        themeIcon: document.getElementById('theme-icon'),
 
-    generatePassword();
+        passwordColored: document.getElementById('password-colored'),
+        passwordOutput: document.getElementById('password-output'),
+        toggleOutputVis: document.getElementById('toggle-output-visibility'),
+        copyBtn: document.getElementById('copy-btn'),
+        generateBtn: document.getElementById('generate-btn'),
+        qrBtn: document.getElementById('qr-btn'),
+        bulkBtn: document.getElementById('bulk-btn'),
 
-    updateRangeBackground();
-});
+        strengthText: document.getElementById('strength-text'),
+        entropyValue: document.getElementById('entropy-value'),
+        crackTimeValue: document.getElementById('crack-time-value'),
+        strengthMeter: document.getElementById('strength-meter'),
+        strengthSuggestion: document.getElementById('strength-suggestion'),
 
-passwordLength.addEventListener('input', () => {
-    lengthValue.textContent = passwordLength.value;
-    updateRangeBackground();
-});
+        presetChips: document.querySelectorAll('.preset-chip'),
+        tabBtns: document.querySelectorAll('.tab-btn'),
+        tabPanels: document.querySelectorAll('.tab-panel'),
 
-generateBtn.addEventListener('click', () => {
-    generatePassword();
-    animateButton(generateBtn);
-});
+        // Random options
+        passwordLength: document.getElementById('password-length'),
+        lengthValue: document.getElementById('length-value'),
+        uppercase: document.getElementById('uppercase'),
+        lowercase: document.getElementById('lowercase'),
+        numbers: document.getElementById('numbers'),
+        symbols: document.getElementById('symbols'),
+        excludeSimilar: document.getElementById('exclude-similar'),
+        ensureAll: document.getElementById('ensure-all'),
 
-copyBtn.addEventListener('click', copyPassword);
+        // Passphrase options
+        wordCount: document.getElementById('word-count'),
+        wordCountValue: document.getElementById('word-count-value'),
+        wordSeparator: document.getElementById('word-separator'),
+        wordDict: document.getElementById('word-dict'),
+        ppCapitalize: document.getElementById('pp-capitalize'),
+        ppNumber: document.getElementById('pp-number'),
+        ppSymbol: document.getElementById('pp-symbol'),
 
-generateFromPhraseBtn.addEventListener('click', () => {
-    generatePasswordFromPhrase();
-    animateButton(generateFromPhraseBtn);
-});
+        // Secret Phrase
+        phraseModeBtns: document.querySelectorAll('[data-phrase-mode]'),
+        phraseModeDesc: document.getElementById('phrase-mode-desc'),
+        secretPhrase: document.getElementById('secret-phrase'),
+        siteFieldGroup: document.getElementById('site-field-group'),
+        phraseSite: document.getElementById('phrase-site'),
+        leetspeakOption: document.getElementById('leetspeak-option'),
+        useLeetspeak: document.getElementById('use-leetspeak'),
+        generateFromPhraseBtn: document.getElementById('generate-from-phrase'),
 
-testPasswordBtn.addEventListener('click', () => {
-    const password = customPassword.value.trim();
-    if (password) {
-        evaluatePasswordStrength(password, customStrengthMeter, customStrengthText, customStrengthSuggestion);
-        animateButton(testPasswordBtn);
-    } else {
-        alert('الرجاء إدخال كلمة مرور للاختبار');
-    }
-});
+        // Checker & HIBP
+        customPassword: document.getElementById('custom-password'),
+        toggleCustomEye: document.getElementById('toggle-custom-eye'),
+        badgeLen: document.getElementById('badge-len'),
+        badgeUpper: document.getElementById('badge-upper'),
+        badgeLower: document.getElementById('badge-lower'),
+        badgeNum: document.getElementById('badge-num'),
+        badgeSym: document.getElementById('badge-sym'),
+        customStrengthText: document.getElementById('custom-strength-text'),
+        customEntropyValue: document.getElementById('custom-entropy-value'),
+        customCrackTime: document.getElementById('custom-crack-time'),
+        customStrengthMeter: document.getElementById('custom-strength-meter'),
+        customStrengthSuggestion: document.getElementById('custom-strength-suggestion'),
+        hibpBtn: document.getElementById('hibp-check-btn'),
+        hibpResult: document.getElementById('hibp-result'),
 
-[uppercaseCheckbox, lowercaseCheckbox, numbersCheckbox, symbolsCheckbox].forEach(checkbox => {
-    checkbox.addEventListener('change', () => {
-        if (![uppercaseCheckbox, lowercaseCheckbox, numbersCheckbox, symbolsCheckbox].some(cb => cb.checked)) {
-            checkbox.checked = true;
-            alert('يجب تحديد نوع واحد على الأقل من الأحرف');
+        // History
+        saveHistoryToggle: document.getElementById('save-history-toggle'),
+        clearHistoryBtn: document.getElementById('clear-history-btn'),
+        passwordHistory: document.getElementById('password-history'),
+
+        // Modals
+        qrModal: document.getElementById('qr-modal'),
+        qrModeBtns: document.querySelectorAll('[data-qr-mode]'),
+        qrWifiFields: document.getElementById('qr-wifi-fields'),
+        wifiSsid: document.getElementById('wifi-ssid'),
+        qrContainer: document.getElementById('qr-container'),
+        qrHint: document.getElementById('qr-hint'),
+        qrDownloadBtn: document.getElementById('qr-download-btn'),
+
+        bulkModal: document.getElementById('bulk-modal'),
+        bulkList: document.getElementById('bulk-list'),
+        bulkRefreshBtn: document.getElementById('bulk-refresh-btn'),
+
+        toastContainer: document.getElementById('toast-container')
+    };
+
+    /* ---------------- Helpers ---------------- */
+    function t(key, vars = {}) {
+        const dict = I18N[state.lang] || I18N.ar;
+        let str = dict[key] || key;
+        for (const [k, v] of Object.entries(vars)) {
+            str = str.replace(`{${k}}`, v);
         }
-    });
-});
-
-memorableCheckbox.addEventListener('change', () => {
-    const options = document.querySelectorAll('.option:not(:last-child)');
-    options.forEach(option => {
-        option.style.opacity = memorableCheckbox.checked ? '0.5' : '1';
-        option.style.pointerEvents = memorableCheckbox.checked ? 'none' : 'auto';
-    });
-});
-
-function updateRangeBackground() {
-    const value = passwordLength.value;
-    lengthValue.textContent = value;
-
-    if (parseInt(value) < 12) {
-        passwordLength.className = 'range-weak';
-    } else if (parseInt(value) < 16) {
-        passwordLength.className = 'range-medium';
-    } else {
-        passwordLength.className = 'range-strong';
+        return str;
     }
 
-    const percentage = (passwordLength.value - passwordLength.min) / (passwordLength.max - passwordLength.min) * 100;
-    passwordLength.style.background = `linear-gradient(to right, var(--accent-color) 0%, var(--accent-color) ${percentage}%, #ddd ${percentage}%, #ddd 100%)`;
-}
+    function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        const iconMap = {
+            success: 'fa-circle-check',
+            warning: 'fa-triangle-exclamation',
+            error: 'fa-circle-xmark'
+        };
+        toast.innerHTML = `<i class="fas ${iconMap[type] || iconMap.success}"></i><span></span>`;
+        toast.querySelector('span').textContent = message;
+        el.toastContainer.appendChild(toast);
 
-function generatePassword() {
-    let password = '';
-
-    if (memorableCheckbox.checked) {
-        password = generateMemorablePassword();
-    } else {
-        let firstChar = '';
-
-        let firstCharSet = '';
-        if (uppercaseCheckbox.checked) firstCharSet += uppercaseChars;
-        if (lowercaseCheckbox.checked) firstCharSet += lowercaseChars;
-        if (firstCharSet === '') firstCharSet = lowercaseChars;
-        const firstCharIndex = Math.floor(Math.random() * firstCharSet.length);
-        firstChar = firstCharSet[firstCharIndex];
-        password += firstChar;
-        let charset = '';
-        if (uppercaseCheckbox.checked) charset += uppercaseChars;
-        if (lowercaseCheckbox.checked) charset += lowercaseChars;
-        if (numbersCheckbox.checked) charset += numberChars;
-        if (symbolsCheckbox.checked) charset += symbolChars;
-
-        if (excludeSimilarCheckbox.checked) {
-            for (let i = 0; i < similarChars.length; i++) {
-                charset = charset.replace(similarChars[i], '');
-            }
-        }
-
-        const length = parseInt(passwordLength.value);
-        for (let i = 1; i < length; i++) {
-            const randomIndex = Math.floor(Math.random() * charset.length);
-            password += charset[randomIndex];
-        }
-    }
-    if (!/^[a-zA-Z]/.test(password)) {
-        const randomLetter = (Math.random() > 0.5 ? uppercaseChars : lowercaseChars)[Math.floor(Math.random() * 26)];
-        password = randomLetter + password.substring(1);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(10px)';
+            toast.style.transition = 'opacity 0.25s, transform 0.25s';
+            setTimeout(() => toast.remove(), 260);
+        }, 2400);
     }
 
-    passwordOutput.value = password;
-    evaluatePasswordStrength(password, strengthMeter, strengthText, strengthSuggestion);
-    savePasswordToHistory(password);
-}
-
-function generateMemorablePassword() {
-    const adjective = memorableWords.adjectives[Math.floor(Math.random() * memorableWords.adjectives.length)];
-    const noun = memorableWords.nouns[Math.floor(Math.random() * memorableWords.nouns.length)];
-    const number = Math.floor(Math.random() * 100);
-    const symbol1 = symbolChars[Math.floor(Math.random() * symbolChars.length)];
-    const symbol2 = symbolChars[Math.floor(Math.random() * symbolChars.length)];
-    return `${adjective}${symbol1}${number}${noun}${symbol2}`;
-}
-
-function generatePasswordFromPhrase() {
-    const phrase = secretPhraseInput.value.trim();
-
-    if (!phrase) {
-        alert('الرجاء إدخال جملة سرية');
-        return;
-    }
-
-    let password = '';
-    const words = phrase.split(' ');
-    for (let i = 0; i < words.length; i++) {
-        const word = words[i];
-
-        if (word.length > 0) {
-            if (i === 0) {
-                let foundLetter = false;
-                for (let j = 0; j < word.length; j++) {
-                    if (/[a-zA-Z]/.test(word[j])) {
-                        password += word[j];
-                        foundLetter = true;
-                        break;
-                    }
-                }
-                if (!foundLetter) {
-                    const randomLetter = lowercaseChars[Math.floor(Math.random() * lowercaseChars.length)];
-                    password += randomLetter;
-                }
-                if (word.length > 2 && foundLetter) {
-                    const midChar = word[Math.floor(word.length / 2)];
-                    password += midChar;
-                }
-
-                if (word.length > 1 && foundLetter) {
-                    password += word[word.length - 1];
-                }
+    async function copyToClipboard(text) {
+        if (!text) return;
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
             } else {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
             }
+            showToast(t('toastCopied'), 'success');
+        } catch {
+            showToast('Copy failed', 'error');
         }
     }
-    if (!/^[a-zA-Z]/.test(password)) {
-        const randomLetter = lowercaseChars[Math.floor(Math.random() * lowercaseChars.length)];
-        password = randomLetter + password.substring(1);
+
+    function formatCrackTime(seconds) {
+        if (seconds < 1) return t('crackInstant');
+        if (seconds < 60) return t('crackSeconds', { n: Math.round(seconds) });
+        const minutes = seconds / 60;
+        if (minutes < 60) return t('crackMinutes', { n: Math.round(minutes) });
+        const hours = minutes / 60;
+        if (hours < 24) return t('crackHours', { n: Math.round(hours) });
+        const days = hours / 24;
+        if (days < 30) return t('crackDays', { n: Math.round(days) });
+        const months = days / 30;
+        if (months < 12) return t('crackMonths', { n: Math.round(months) });
+        const years = days / 365.25;
+        if (years < 100) return t('crackYears', { n: Math.round(years) });
+        const centuries = years / 100;
+        if (centuries < 10000) return t('crackCenturies', { n: Math.round(centuries) });
+        return t('crackMillennia');
     }
 
-    if (password.length < 8) {
-        password += symbolChars[Math.floor(Math.random() * symbolChars.length)];
-        password += Math.floor(Math.random() * 10);
+    function updateSliderTrack(input) {
+        const min = Number(input.min);
+        const max = Number(input.max);
+        const val = Number(input.value);
+        const pct = ((val - min) / (max - min)) * 100;
+        const dir = state.lang === 'ar' ? 'to left' : 'to right';
+        input.style.background = `linear-gradient(${dir}, var(--brand-primary) 0%, var(--brand-accent) ${pct}%, var(--bg-input) ${pct}%, var(--bg-input) 100%)`;
     }
 
-    passwordOutput.value = password;
-    evaluatePasswordStrength(password, strengthMeter, strengthText, strengthSuggestion);
-    savePasswordToHistory(password);
-}
+    /* ---------------- Syntax Highlighting ---------------- */
+    function renderColoredPassword(password) {
+        el.passwordColored.innerHTML = '';
+        if (!password) return;
 
-function evaluatePasswordStrength(password, meterElement, textElement, suggestionElement) {
-    let strength = 0;
-    const suggestions = [];
-
-    if (password.length < 8) {
-        strength = 0;
-        suggestions.push('زيادة طول كلمة المرور إلى 8 أحرف على الأقل');
-    } else {
-        strength += Math.min(10, Math.floor(password.length / 5) * 5);
-    }
-
-    if (/[A-Z]/.test(password)) strength += 10;
-    else suggestions.push('إضافة حرف كبير على الأقل');
-
-    if (/[a-z]/.test(password)) strength += 10;
-    else suggestions.push('إضافة حرف صغير على الأقل');
-
-    if (/[0-9]/.test(password)) strength += 10;
-    else suggestions.push('إضافة رقم على الأقل');
-
-    if (/[^A-Za-z0-9]/.test(password)) strength += 15;
-    else suggestions.push('إضافة رمز خاص على الأقل');
-
-    if (/(.)\1\1/.test(password)) {
-        strength -= 10;
-        suggestions.push('تجنب تكرار نفس الحرف أكثر من مرتين متتاليتين');
-    }
-
-    if (/(?:abc|bcd|cde|def|efg|fgh|ghi|hij|ijk|jkl|klm|lmn|mno|nop|opq|pqr|qrs|rst|stu|tuv|uvw|vwx|wxy|xyz|012|123|234|345|456|567|678|789)/i.test(password)) {
-        strength -= 5;
-        suggestions.push('تجنب استخدام تسلسلات الأحرف أو الأرقام المتتالية');
-    }
-
-    let strengthClass = '';
-    let strengthDescription = '';
-
-    if (strength < 30) {
-        strengthClass = 'weak';
-        strengthDescription = 'ضعيفة';
-        meterElement.style.width = '25%';
-        meterElement.style.backgroundColor = 'var(--danger-color)';
-    } else if (strength < 50) {
-        strengthClass = 'medium';
-        strengthDescription = 'متوسطة';
-        meterElement.style.width = '50%';
-        meterElement.style.backgroundColor = 'var(--warning-color)';
-    } else if (strength < 75) {
-        strengthClass = 'strong';
-        strengthDescription = 'قوية';
-        meterElement.style.width = '75%';
-        meterElement.style.backgroundColor = 'var(--accent-color)';
-    } else {
-        strengthClass = 'very-strong';
-        strengthDescription = 'ممتازة';
-        meterElement.style.width = '100%';
-        meterElement.style.backgroundColor = 'var(--success-color)';
-    }
-
-    textElement.textContent = strengthDescription;
-    textElement.className = strengthClass;
-
-    if (suggestions.length > 0 && strength < 75) {
-        suggestionElement.textContent = suggestions.join(' • ');
-    } else {
-        suggestionElement.textContent = '';
-    }
-}
-
-function copyPassword() {
-    if (!passwordOutput.value) return;
-
-    const tempInput = document.createElement('textarea');
-    tempInput.value = passwordOutput.value;
-    document.body.appendChild(tempInput);
-    tempInput.select();
-    document.execCommand('copy');
-    document.body.removeChild(tempInput);
-
-    copyNotification.style.opacity = '1';
-    copyNotification.style.transform = 'translateY(-20px)';
-    setTimeout(() => {
-        copyNotification.style.opacity = '0';
-        copyNotification.style.transform = 'translateY(0)';
-    }, 2000);
-
-    animateButton(copyBtn);
-}
-
-function savePasswordToHistory(password) {
-    if (!password) return;
-    let history = [];
-    try {
-        history = JSON.parse(localStorage.getItem('passwordHistory') || '[]');
-        if (!Array.isArray(history)) {
-            history = [];
+        if (state.outputMasked) {
+            const span = document.createElement('span');
+            span.className = 'ch-masked';
+            span.textContent = '•'.repeat(Math.min(password.length, 28));
+            el.passwordColored.appendChild(span);
+            return;
         }
-    } catch (e) {
-        console.error("خطأ في قراءة كلمات المرور السابقة:", e);
-        history = [];
-    }
-    if (!history.includes(password)) {
-        history.unshift(password);
-    }
-    history = history.slice(0, 5);
-    try {
-        localStorage.setItem('passwordHistory', JSON.stringify(history));
-        console.log("تم حفظ كلمات المرور بنجاح:", history);
-    } catch (e) {
-        console.error("خطأ في حفظ كلمات المرور:", e);
-    }
-    displayPasswordHistory(history);
-}
 
-function loadPasswordHistory() {
-    try {
-        const historyString = localStorage.getItem('passwordHistory');
-        console.log("بيانات كلمات المرور المخزنة:", historyString);
-
-        let history = [];
-        if (historyString) {
-            history = JSON.parse(historyString);
-            if (!Array.isArray(history)) {
-                history = [];
+        const frag = document.createDocumentFragment();
+        for (const ch of password) {
+            const span = document.createElement('span');
+            if (/[0-9]/.test(ch)) {
+                span.className = 'ch-number';
+            } else if (/[^A-Za-z0-9\s]/.test(ch)) {
+                span.className = 'ch-symbol';
+            } else {
+                span.className = 'ch-letter';
             }
+            span.textContent = ch;
+            frag.appendChild(span);
+        }
+        el.passwordColored.appendChild(frag);
+    }
+
+    /* ---------------- Strength Display ---------------- */
+    function renderStrength(password, targets) {
+        const evalRes = CryptoEngine.evaluatePassword(password);
+
+        const levelMeta = {
+            'very-weak': { key: 'strengthVeryWeak', color: 'var(--color-very-weak)', cls: 'lvl-very-weak' },
+            'weak': { key: 'strengthWeak', color: 'var(--color-weak)', cls: 'lvl-weak' },
+            'medium': { key: 'strengthMedium', color: 'var(--color-medium)', cls: 'lvl-medium' },
+            'strong': { key: 'strengthStrong', color: 'var(--color-strong)', cls: 'lvl-strong' },
+            'very-strong': { key: 'strengthVeryStrong', color: 'var(--color-very-strong)', cls: 'lvl-very-strong' }
+        };
+
+        const meta = levelMeta[evalRes.level];
+        targets.text.textContent = password ? t(meta.key) : '-';
+        targets.text.className = `metric-value ${password ? meta.cls : ''}`;
+        targets.entropy.textContent = `${evalRes.entropy} ${t('bitsUnit')}`;
+        targets.crackTime.textContent = password ? formatCrackTime(evalRes.crackSeconds) : '-';
+        targets.meter.style.width = password ? `${evalRes.score}%` : '0%';
+        targets.meter.style.backgroundColor = meta.color;
+
+        if (password && evalRes.suggestions.length > 0 && evalRes.level !== 'very-strong') {
+            targets.suggestion.textContent = evalRes.suggestions.slice(0, 3).map(k => t(k)).join(' • ');
+        } else {
+            targets.suggestion.textContent = '';
         }
 
-        console.log("كلمات المرور المحملة:", history);
-        displayPasswordHistory(history);
-    } catch (e) {
-        console.error("خطأ في تحميل كلمات المرور السابقة:", e);
-        displayPasswordHistory([]);
+        return evalRes;
     }
-}
 
-function displayPasswordHistory(history) {
-    if (!passwordHistory) {
-        console.error("عنصر passwordHistory غير موجود!");
-        return;
+    /* ---------------- Password Generation ---------------- */
+    function setActivePassword(password, addToHistory = true) {
+        if (!password) return;
+        state.currentPassword = password;
+        el.passwordOutput.value = password;
+        renderColoredPassword(password);
+        renderStrength(password, {
+            text: el.strengthText,
+            entropy: el.entropyValue,
+            crackTime: el.crackTimeValue,
+            meter: el.strengthMeter,
+            suggestion: el.strengthSuggestion
+        });
+        if (addToHistory && state.saveHistory) {
+            pushHistory(password);
+        }
     }
-    passwordHistory.innerHTML = '';
-    if (!history || history.length === 0) {
-        const emptyMessage = document.createElement('p');
-        emptyMessage.textContent = 'لا توجد كلمات مرور سابقة';
-        emptyMessage.style.textAlign = 'center';
-        emptyMessage.style.color = '#6c757d';
-        emptyMessage.style.padding = '1rem';
-        passwordHistory.appendChild(emptyMessage);
-        return;
+
+    function generateCurrentMode(addToHistory = true) {
+        let password = '';
+        if (state.activeTab === 'passphrase') {
+            password = CryptoEngine.generatePassphrase({
+                wordCount: Number(el.wordCount.value),
+                separator: el.wordSeparator.value,
+                dictionary: el.wordDict.value,
+                capitalize: el.ppCapitalize.checked,
+                addNumber: el.ppNumber.checked,
+                addSymbol: el.ppSymbol.checked
+            });
+        } else {
+            password = CryptoEngine.generateRandomPassword({
+                length: Number(el.passwordLength.value),
+                uppercase: el.uppercase.checked,
+                lowercase: el.lowercase.checked,
+                numbers: el.numbers.checked,
+                symbols: el.symbols.checked,
+                excludeSimilar: el.excludeSimilar.checked,
+                ensureAll: el.ensureAll.checked
+            });
+        }
+        setActivePassword(password, addToHistory);
     }
-    history.forEach(password => {
-        const li = document.createElement('li');
-        li.className = 'history-item';
 
-        const passwordContainer = document.createElement('div');
-        passwordContainer.className = 'password-container';
+    async function handlePhraseGeneration() {
+        const phrase = el.secretPhrase.value.trim();
+        if (!phrase) {
+            showToast(t('toastEnterPhrase'), 'warning');
+            el.secretPhrase.focus();
+            return;
+        }
 
-        const passwordText = document.createElement('span');
-        passwordText.textContent = password;
-        passwordText.className = 'password-text';
-        passwordContainer.appendChild(passwordText);
+        if (state.phraseMode === 'deterministic') {
+            const site = el.phraseSite.value.trim();
+            if (!site) {
+                showToast(t('toastEnterSite'), 'warning');
+                el.phraseSite.focus();
+                return;
+            }
+            try {
+                const derived = await CryptoEngine.generateDeterministicPassword(
+                    phrase,
+                    site,
+                    Number(el.passwordLength.value)
+                );
+                setActivePassword(derived, true);
+                showToast(t('toastGenerated'), 'success');
+            } catch {
+                showToast('Web Crypto requires HTTPS or localhost', 'error');
+                return;
+            }
+        } else {
+            const transformed = CryptoEngine.generateSmartFromPhrase(phrase, el.useLeetspeak.checked);
+            setActivePassword(transformed, true);
+            showToast(t('toastGenerated'), 'success');
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 
-        li.appendChild(passwordContainer);
-        const buttonsContainer = document.createElement('div');
-        buttonsContainer.className = 'history-buttons';
+    /* ---------------- Presets ---------------- */
+    function applyPreset(preset) {
+        el.presetChips.forEach(c => c.classList.toggle('active', c.dataset.preset === preset));
 
-        const useBtn = document.createElement('button');
-        useBtn.innerHTML = '<i class="fas fa-check"></i> استخدام';
-        useBtn.title = 'استخدام كلمة المرور';
-        useBtn.className = 'history-btn use-btn';
-        useBtn.addEventListener('click', () => {
-            passwordOutput.value = password;
-            evaluatePasswordStrength(password, strengthMeter, strengthText, strengthSuggestion);
-            animateButton(useBtn);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (preset === 'passphrase') {
+            switchTab('passphrase');
+            el.wordCount.value = 4;
+            el.wordCountValue.textContent = '4';
+            el.wordSeparator.value = '-';
+            el.ppCapitalize.checked = true;
+            el.ppNumber.checked = true;
+            updateSliderTrack(el.wordCount);
+            generateCurrentMode(true);
+            showToast(t('toastPresetApplied'), 'success');
+            return;
+        }
+
+        switchTab('random');
+        if (preset === 'standard') {
+            el.passwordLength.value = 16;
+            el.uppercase.checked = true;
+            el.lowercase.checked = true;
+            el.numbers.checked = true;
+            el.symbols.checked = true;
+            el.excludeSimilar.checked = false;
+        } else if (preset === 'pin') {
+            el.passwordLength.value = 6;
+            el.uppercase.checked = false;
+            el.lowercase.checked = false;
+            el.numbers.checked = true;
+            el.symbols.checked = false;
+            el.excludeSimilar.checked = false;
+        } else if (preset === 'wifi') {
+            el.passwordLength.value = 20;
+            el.uppercase.checked = true;
+            el.lowercase.checked = true;
+            el.numbers.checked = true;
+            el.symbols.checked = false;
+            el.excludeSimilar.checked = true;
+        } else if (preset === 'max') {
+            el.passwordLength.value = 32;
+            el.uppercase.checked = true;
+            el.lowercase.checked = true;
+            el.numbers.checked = true;
+            el.symbols.checked = true;
+            el.excludeSimilar.checked = false;
+        }
+
+        el.lengthValue.textContent = el.passwordLength.value;
+        updateSliderTrack(el.passwordLength);
+        generateCurrentMode(true);
+        showToast(t('toastPresetApplied'), 'success');
+    }
+
+    /* ---------------- Live Checker & HIBP ---------------- */
+    function evaluateCustomInput() {
+        const val = el.customPassword.value;
+        el.hibpResult.classList.add('hidden');
+        const res = renderStrength(val, {
+            text: el.customStrengthText,
+            entropy: el.customEntropyValue,
+            crackTime: el.customCrackTime,
+            meter: el.customStrengthMeter,
+            suggestion: el.customStrengthSuggestion
         });
 
-        const copyHistoryBtn = document.createElement('button');
-        copyHistoryBtn.innerHTML = '<i class="fas fa-copy"></i> نسخ';
-        copyHistoryBtn.title = 'نسخ كلمة المرور';
-        copyHistoryBtn.className = 'history-btn copy-btn';
-        copyHistoryBtn.addEventListener('click', () => {
-            const tempInput = document.createElement('textarea');
-            tempInput.value = password;
-            document.body.appendChild(tempInput);
-            tempInput.select();
-            document.execCommand('copy');
-            document.body.removeChild(tempInput);
+        el.badgeLen.classList.toggle('met', res.hasMinLen);
+        el.badgeUpper.classList.toggle('met', res.hasUpper);
+        el.badgeLower.classList.toggle('met', res.hasLower);
+        el.badgeNum.classList.toggle('met', res.hasNumber);
+        el.badgeSym.classList.toggle('met', res.hasSymbol);
+    }
 
-            copyNotification.style.opacity = '1';
-            copyNotification.style.transform = 'translateY(-20px)';
-            setTimeout(() => {
-                copyNotification.style.opacity = '0';
-                copyNotification.style.transform = 'translateY(0)';
-            }, 2000);
+    async function runHIBPCheck() {
+        const pwd = el.customPassword.value;
+        if (!pwd) {
+            showToast(t('toastEnterPassword'), 'warning');
+            el.customPassword.focus();
+            return;
+        }
 
-            animateButton(copyHistoryBtn);
+        el.hibpBtn.disabled = true;
+        const span = el.hibpBtn.querySelector('span');
+        span.textContent = t('hibpChecking');
+        el.hibpResult.classList.add('hidden');
+
+        try {
+            const count = await CryptoEngine.checkHIBP(pwd);
+            el.hibpResult.classList.remove('hidden', 'safe', 'pwned', 'error');
+            if (count > 0) {
+                el.hibpResult.classList.add('pwned');
+                el.hibpResult.innerHTML = `<i class="fas fa-triangle-exclamation"></i><span></span>`;
+                el.hibpResult.querySelector('span').textContent = t('hibpPwned', { count: count.toLocaleString() });
+            } else {
+                el.hibpResult.classList.add('safe');
+                el.hibpResult.innerHTML = `<i class="fas fa-shield-check"></i><span></span>`;
+                el.hibpResult.querySelector('span').textContent = t('hibpSafe');
+            }
+        } catch {
+            el.hibpResult.classList.remove('hidden', 'safe', 'pwned', 'error');
+            el.hibpResult.classList.add('error');
+            el.hibpResult.innerHTML = `<i class="fas fa-wifi"></i><span></span>`;
+            el.hibpResult.querySelector('span').textContent = t('hibpError');
+        } finally {
+            el.hibpBtn.disabled = false;
+            span.textContent = t('hibpBtn');
+        }
+    }
+
+    /* ---------------- QR Code Modal ---------------- */
+    function renderQRCode() {
+        let payload = state.currentPassword;
+        if (state.qrMode === 'wifi') {
+            const ssid = (el.wifiSsid.value || 'MyWiFi').replace(/([\\;,:"])/g, '\\$1');
+            const pass = state.currentPassword.replace(/([\\;,:"])/g, '\\$1');
+            payload = `WIFI:T:WPA;S:${ssid};P:${pass};;`;
+            el.qrHint.textContent = t('qrWifiHint');
+        } else {
+            el.qrHint.textContent = t('qrPassHint');
+        }
+
+        const svg = QR.generateSVG(payload, 220);
+        state.currentQrSvg = svg || '';
+        el.qrContainer.innerHTML = svg || '<p style="color:#0f172a">Text too long for QR</p>';
+    }
+
+    function downloadQRSvg() {
+        if (!state.currentQrSvg) return;
+        const blob = new Blob([state.currentQrSvg], { type: 'image/svg+xml' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = state.qrMode === 'wifi' ? 'passkey-wifi-qr.svg' : 'passkey-qr.svg';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+    }
+
+    /* ---------------- Bulk Generator Modal ---------------- */
+    function renderBulkPasswords() {
+        el.bulkList.innerHTML = '';
+        for (let i = 0; i < 5; i++) {
+            const pwd = state.activeTab === 'passphrase'
+                ? CryptoEngine.generatePassphrase({
+                    wordCount: Number(el.wordCount.value),
+                    separator: el.wordSeparator.value,
+                    dictionary: el.wordDict.value,
+                    capitalize: el.ppCapitalize.checked,
+                    addNumber: el.ppNumber.checked,
+                    addSymbol: el.ppSymbol.checked
+                })
+                : CryptoEngine.generateRandomPassword({
+                    length: Number(el.passwordLength.value),
+                    uppercase: el.uppercase.checked,
+                    lowercase: el.lowercase.checked,
+                    numbers: el.numbers.checked,
+                    symbols: el.symbols.checked,
+                    excludeSimilar: el.excludeSimilar.checked,
+                    ensureAll: el.ensureAll.checked
+                });
+
+            const li = document.createElement('li');
+            li.className = 'bulk-item';
+
+            const span = document.createElement('span');
+            span.className = 'history-pass-text';
+            span.textContent = pwd;
+
+            const actions = document.createElement('div');
+            actions.className = 'history-actions';
+
+            const useBtn = document.createElement('button');
+            useBtn.type = 'button';
+            useBtn.className = 'item-btn';
+            useBtn.innerHTML = `<i class="fas fa-check"></i> ${t('useBtn')}`;
+            useBtn.addEventListener('click', () => {
+                setActivePassword(pwd, true);
+                el.bulkModal.classList.add('hidden');
+                showToast(t('toastUsed'), 'success');
+            });
+
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'item-btn';
+            copyBtn.innerHTML = `<i class="fas fa-copy"></i>`;
+            copyBtn.title = t('copy');
+            copyBtn.addEventListener('click', () => copyToClipboard(pwd));
+
+            actions.append(useBtn, copyBtn);
+            li.append(span, actions);
+            el.bulkList.appendChild(li);
+        }
+    }
+
+    /* ---------------- Privacy-First History (sessionStorage) ---------------- */
+    function loadHistory() {
+        try {
+            const raw = sessionStorage.getItem('passkey_session_history');
+            const parsed = raw ? JSON.parse(raw) : [];
+            state.history = Array.isArray(parsed) ? parsed : [];
+        } catch {
+            state.history = [];
+        }
+        renderHistory();
+    }
+
+    function persistHistory() {
+        try {
+            sessionStorage.setItem('passkey_session_history', JSON.stringify(state.history));
+        } catch {
+            // ignore storage quota errors
+        }
+    }
+
+    function pushHistory(password) {
+        if (!password) return;
+        state.history = state.history.filter(p => p !== password);
+        state.history.unshift(password);
+        state.history = state.history.slice(0, 8);
+        state.revealedHistoryIdx.clear();
+        persistHistory();
+        renderHistory();
+    }
+
+    function renderHistory() {
+        el.passwordHistory.innerHTML = '';
+        if (state.history.length === 0) {
+            const li = document.createElement('li');
+            li.className = 'history-empty';
+            li.textContent = t('historyEmpty');
+            el.passwordHistory.appendChild(li);
+            return;
+        }
+
+        state.history.forEach((pwd, idx) => {
+            const isRevealed = state.revealedHistoryIdx.has(idx);
+            const li = document.createElement('li');
+            li.className = 'history-item';
+
+            const span = document.createElement('span');
+            span.className = 'history-pass-text';
+            span.textContent = isRevealed ? pwd : '•'.repeat(Math.min(pwd.length, 18));
+
+            const actions = document.createElement('div');
+            actions.className = 'history-actions';
+
+            const revealBtn = document.createElement('button');
+            revealBtn.type = 'button';
+            revealBtn.className = 'item-btn';
+            revealBtn.title = isRevealed ? t('hide') : t('reveal');
+            revealBtn.innerHTML = `<i class="fas ${isRevealed ? 'fa-eye-slash' : 'fa-eye'}"></i>`;
+            revealBtn.addEventListener('click', () => {
+                if (state.revealedHistoryIdx.has(idx)) {
+                    state.revealedHistoryIdx.delete(idx);
+                } else {
+                    state.revealedHistoryIdx.add(idx);
+                }
+                renderHistory();
+            });
+
+            const useBtn = document.createElement('button');
+            useBtn.type = 'button';
+            useBtn.className = 'item-btn';
+            useBtn.innerHTML = `<i class="fas fa-arrow-up"></i> ${t('useBtn')}`;
+            useBtn.addEventListener('click', () => {
+                setActivePassword(pwd, false);
+                showToast(t('toastUsed'), 'success');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'item-btn';
+            copyBtn.title = t('copy');
+            copyBtn.innerHTML = `<i class="fas fa-copy"></i>`;
+            copyBtn.addEventListener('click', () => copyToClipboard(pwd));
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'item-btn danger';
+            delBtn.title = t('delete');
+            delBtn.innerHTML = `<i class="fas fa-xmark"></i>`;
+            delBtn.addEventListener('click', () => {
+                state.history.splice(idx, 1);
+                state.revealedHistoryIdx.clear();
+                persistHistory();
+                renderHistory();
+            });
+
+            actions.append(revealBtn, useBtn, copyBtn, delBtn);
+            li.append(span, actions);
+            el.passwordHistory.appendChild(li);
+        });
+    }
+
+    /* ---------------- Tabs, Theme & Language ---------------- */
+    function switchTab(tabName) {
+        state.activeTab = tabName;
+        el.tabBtns.forEach(btn => {
+            const active = btn.dataset.tab === tabName;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-selected', String(active));
+        });
+        el.tabPanels.forEach(panel => {
+            panel.classList.toggle('active', panel.id === `panel-${tabName}`);
+        });
+    }
+
+    function applyTheme(theme) {
+        state.theme = theme;
+        el.html.setAttribute('data-theme', theme);
+        el.themeIcon.className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+        localStorage.setItem('passkey_theme', theme);
+    }
+
+    function applyLanguage(lang) {
+        state.lang = lang;
+        el.html.lang = lang;
+        el.html.dir = lang === 'ar' ? 'rtl' : 'ltr';
+        el.langLabel.textContent = lang === 'ar' ? 'EN' : 'عربي';
+        document.title = t('appTitle');
+        localStorage.setItem('passkey_lang', lang);
+
+        document.querySelectorAll('[data-i18n]').forEach(node => {
+            node.textContent = t(node.dataset.i18n);
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(node => {
+            node.placeholder = t(node.dataset.i18nPlaceholder);
         });
 
-        buttonsContainer.appendChild(useBtn);
-        buttonsContainer.appendChild(copyHistoryBtn);
-        li.appendChild(buttonsContainer);
+        // Re-render dynamic texts
+        updateSliderTrack(el.passwordLength);
+        updateSliderTrack(el.wordCount);
+        el.phraseModeDesc.textContent = state.phraseMode === 'deterministic' ? t('phraseDetDesc') : t('phraseSmartDesc');
+        if (state.currentPassword) {
+            renderStrength(state.currentPassword, {
+                text: el.strengthText,
+                entropy: el.entropyValue,
+                crackTime: el.crackTimeValue,
+                meter: el.strengthMeter,
+                suggestion: el.strengthSuggestion
+            });
+        }
+        evaluateCustomInput();
+        renderHistory();
+    }
 
-        passwordHistory.appendChild(li);
+    /* ---------------- Event Listeners ---------------- */
+    function bindEvents() {
+        el.themeToggle.addEventListener('click', () => {
+            applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+        });
+
+        el.langToggle.addEventListener('click', () => {
+            applyLanguage(state.lang === 'ar' ? 'en' : 'ar');
+        });
+
+        el.toggleOutputVis.addEventListener('click', () => {
+            state.outputMasked = !state.outputMasked;
+            el.toggleOutputVis.querySelector('i').className = state.outputMasked ? 'fas fa-eye-slash' : 'fas fa-eye';
+            renderColoredPassword(state.currentPassword);
+        });
+
+        el.copyBtn.addEventListener('click', () => copyToClipboard(state.currentPassword));
+        el.generateBtn.addEventListener('click', () => generateCurrentMode(true));
+
+        el.presetChips.forEach(chip => {
+            chip.addEventListener('click', () => applyPreset(chip.dataset.preset));
+        });
+
+        el.tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                switchTab(btn.dataset.tab);
+                if (btn.dataset.tab === 'random' || btn.dataset.tab === 'passphrase') {
+                    generateCurrentMode(false);
+                }
+            });
+        });
+
+        // Random options
+        el.passwordLength.addEventListener('input', () => {
+            el.lengthValue.textContent = el.passwordLength.value;
+            updateSliderTrack(el.passwordLength);
+            generateCurrentMode(false);
+        });
+
+        const charCheckboxes = [el.uppercase, el.lowercase, el.numbers, el.symbols];
+        charCheckboxes.forEach(cb => {
+            cb.addEventListener('change', () => {
+                if (!charCheckboxes.some(c => c.checked)) {
+                    cb.checked = true;
+                    showToast(t('toastMinOneOption'), 'warning');
+                    return;
+                }
+                generateCurrentMode(false);
+            });
+        });
+
+        [el.excludeSimilar, el.ensureAll].forEach(cb => {
+            cb.addEventListener('change', () => generateCurrentMode(false));
+        });
+
+        // Passphrase options
+        el.wordCount.addEventListener('input', () => {
+            el.wordCountValue.textContent = el.wordCount.value;
+            updateSliderTrack(el.wordCount);
+            generateCurrentMode(false);
+        });
+
+        [el.wordSeparator, el.wordDict, el.ppCapitalize, el.ppNumber, el.ppSymbol].forEach(ctrl => {
+            ctrl.addEventListener('change', () => generateCurrentMode(false));
+        });
+
+        // Secret phrase mode
+        el.phraseModeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.phraseMode = btn.dataset.phraseMode;
+                el.phraseModeBtns.forEach(b => b.classList.toggle('active', b === btn));
+                const isDet = state.phraseMode === 'deterministic';
+                el.siteFieldGroup.classList.toggle('hidden', !isDet);
+                el.leetspeakOption.classList.toggle('hidden', isDet);
+                el.phraseModeDesc.textContent = isDet ? t('phraseDetDesc') : t('phraseSmartDesc');
+            });
+        });
+
+        el.generateFromPhraseBtn.addEventListener('click', handlePhraseGeneration);
+
+        // Live Checker & HIBP
+        el.customPassword.addEventListener('input', evaluateCustomInput);
+        el.toggleCustomEye.addEventListener('click', () => {
+            const isPass = el.customPassword.type === 'password';
+            el.customPassword.type = isPass ? 'text' : 'password';
+            el.toggleCustomEye.querySelector('i').className = isPass ? 'fas fa-eye-slash' : 'fas fa-eye';
+        });
+        el.hibpBtn.addEventListener('click', runHIBPCheck);
+
+        // History controls
+        el.saveHistoryToggle.addEventListener('change', () => {
+            state.saveHistory = el.saveHistoryToggle.checked;
+        });
+
+        el.clearHistoryBtn.addEventListener('click', () => {
+            state.history = [];
+            state.revealedHistoryIdx.clear();
+            sessionStorage.removeItem('passkey_session_history');
+            renderHistory();
+            showToast(t('historyCleared'), 'success');
+        });
+
+        // QR Modal
+        el.qrBtn.addEventListener('click', () => {
+            renderQRCode();
+            el.qrModal.classList.remove('hidden');
+        });
+
+        el.qrModeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.qrMode = btn.dataset.qrMode;
+                el.qrModeBtns.forEach(b => b.classList.toggle('active', b === btn));
+                el.qrWifiFields.classList.toggle('hidden', state.qrMode !== 'wifi');
+                renderQRCode();
+            });
+        });
+
+        el.wifiSsid.addEventListener('input', renderQRCode);
+        el.qrDownloadBtn.addEventListener('click', downloadQRSvg);
+
+        // Bulk Modal
+        el.bulkBtn.addEventListener('click', () => {
+            renderBulkPasswords();
+            el.bulkModal.classList.remove('hidden');
+        });
+        el.bulkRefreshBtn.addEventListener('click', renderBulkPasswords);
+
+        // Close modals
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById(btn.dataset.closeModal).classList.add('hidden');
+            });
+        });
+
+        [el.qrModal, el.bulkModal].forEach(modal => {
+            modal.addEventListener('click', e => {
+                if (e.target === modal) modal.classList.add('hidden');
+            });
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', e => {
+            const tag = document.activeElement?.tagName;
+            const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+            if (e.key === 'Escape') {
+                el.qrModal.classList.add('hidden');
+                el.bulkModal.classList.add('hidden');
+                return;
+            }
+            if (!isTyping && e.code === 'Space' && el.qrModal.classList.contains('hidden') && el.bulkModal.classList.contains('hidden')) {
+                e.preventDefault();
+                generateCurrentMode(true);
+            }
+        });
+    }
+
+    /* ---------------- PWA Service Worker ---------------- */
+    function registerPWA() {
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+    }
+
+    /* ---------------- Init ---------------- */
+    document.addEventListener('DOMContentLoaded', () => {
+        applyTheme(state.theme);
+        applyLanguage(state.lang);
+        loadHistory();
+        bindEvents();
+        generateCurrentMode(true);
+        registerPWA();
     });
-}
-
-function animateButton(button) {
-    button.classList.add('pulse');
-    setTimeout(() => {
-        button.classList.remove('pulse');
-    }, 500);
-}
-
-customPassword.addEventListener('input', function (e) {
-    const validChars = /^[a-zA-Z0-9!@#$%^&*()_+\-=\[\]{}|;:,.<>?]*$/;
-    if (!validChars.test(e.target.value)) {
-        e.target.value = e.target.value.replace(/[^a-zA-Z0-9!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/g, '');
-    }
-});
+})();
