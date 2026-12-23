@@ -8,6 +8,8 @@
 ![PWA](https://img.shields.io/badge/PWA-Offline_Ready-10b981?style=flat)
 ![Crypto](https://img.shields.io/badge/Web_Crypto_API-Secure-6366f1?style=flat)
 
+[![Live Demo](https://img.shields.io/badge/▶_Live_Demo-Open-2ea44f?style=for-the-badge)](https://ahmadkaddah.github.io/passkey/)
+
 <img src="assets/banner.svg" alt="passkey banner" width="800">
 
 </div>
@@ -31,12 +33,31 @@ A 100% client-side, cryptographically secure password generator, passphrase buil
 - **Have I Been Pwned (k-Anonymity)**: Checks breaches by hashing locally with SHA-1 and sending only the first 5 characters.
 - **Offline QR Code Generator**: Zero-dependency SVG QR codes for passwords and Wi-Fi credentials (`WIFI:T:WPA;...`).
 - **Bulk Generator & Privacy-First History**: Generate 5 passwords at once; masked session history with reveal, delete, and clear controls.
-- **Dark/Light Theme, Bilingual (AR/EN), & PWA**: Works completely offline.
+- **Dark/Light Theme, Bilingual (AR/EN), & PWA**: Works offline — only the breach check needs a connection.
+
+### المميزات بالعربي
+
+- **توليد آمن تشفيرياً (`crypto.getRandomValues`)** مع خلط Fisher-Yates وضمان تضمين أنواع الأحرف المختارة.
+- **إنتروبيا ووقت كسر حقيقيان** مع ملاحظات فورية قابلة للتطبيق.
+- **عرض ملوّن** يميّز الحروف والأرقام والرموز، فلا تختلط `0` مع `O` ولا `1` مع `l`.
+- **أوضاع سريعة بضغطة واحدة**: قياسي (16)، PIN (6 أرقام)، Wi-Fi (20)، أقصى أمان (32)، وعبارة مرور.
+- **عبارات Diceware** بالإنجليزية والعربية بحروف لاتينية ومزيج منهما، مع فواصل قابلة للتخصيص.
+- **وضعا الجملة السرية**: تحويل ذكي للجمل العربية أو الإنجليزية إلى كلمات مرور قوية (مع Leetspeak اختياري)، وخزنة حتمية بلا تخزين (`PBKDF2-SHA256`) تعيد إنتاج كلمة المرور نفسها من جملتك السرية + اسم الموقع.
+- **فحص التسريب Have I Been Pwned بخصوصية (k-Anonymity)**: تُجزّأ كلمة المرور محلياً بـ SHA-1 ولا يُرسل إلا أول 5 أحرف من التجزئة.
+- **مولّد رموز QR بدون إنترنت** بصيغة SVG لكلمات المرور وبيانات Wi-Fi.
+- **توليد جماعي وسجل يحترم الخصوصية**: 5 كلمات مرور دفعة واحدة، وسجل جلسة مخفي مع إظهار وحذف ومسح.
+- **ثيم داكن/فاتح، عربي/إنجليزي، وPWA**: يعمل بدون إنترنت، عدا فحص التسريب الذي يحتاج اتصالاً.
+
+## 📄 License | الترخيص
+
+MIT — see [LICENSE](LICENSE).
+
+رخصة MIT — شوف ملف [LICENSE](LICENSE).
 
 ---
 
 <div align="center">
 
-Made with care ✨
+Made by [Ahmad Kaddah](https://github.com/ahmadkaddah) ✨
 
 </div>
