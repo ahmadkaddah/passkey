@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="480" viewBox="0 0 1200 480">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#374151"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="480" fill="url(#g)"/>
+  <circle cx="170" cy="150" r="65" fill="none" stroke="#fbbf24" stroke-width="22"/><rect x="215" y="195" width="150" height="26" rx="13" fill="#fbbf24" transform="rotate(35 215 195)"/><circle cx="1030" cy="360" r="80" fill="#ffffff" opacity="0.10"/>
+  <text x="600" y="215" font-family="Segoe UI, Arial, sans-serif" font-size="64" font-weight="bold" fill="#ffffff" text-anchor="middle">passkey</text>
+  <text x="600" y="285" font-family="Segoe UI, Arial, sans-serif" font-size="32" fill="#ffffff" opacity="0.92" text-anchor="middle">Secure password generator &amp; strength checker</text>
+  <text x="600" y="345" font-family="Segoe UI, Arial, sans-serif" font-size="34" fill="#ffffff" opacity="0.92" text-anchor="middle">مولد كلمات مرور آمنة وفحص قوتها</text>
+</svg>
